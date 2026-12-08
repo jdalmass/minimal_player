@@ -39,7 +39,7 @@ class _FoldersScreenState extends State<FoldersScreen> {
   Future<void> _load() async {
     setState(() => _loading = true);
     final granted = await _media.ensurePermission();
-    var songs = granted ? await _media.queryAudio() : <MediaSong>[];
+    var songs = (granted ? await _media.queryAudio() : null) ?? <MediaSong>[];
 
     if (songs.isEmpty && !Platform.isAndroid) {
       songs = _scanDesktopFolders();

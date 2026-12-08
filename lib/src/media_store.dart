@@ -77,7 +77,9 @@ class MediaStoreService {
     }
   }
 
-  Future<List<MediaSong>> queryAudio() async {
+  /// Devuelve `null` si la consulta falla (por ejemplo, sin permiso), para no
+  /// confundirlo con "no hay canciones".
+  Future<List<MediaSong>?> queryAudio() async {
     try {
       final raw = await _channel.invokeListMethod<dynamic>('queryAudio') ?? [];
       return raw
@@ -88,7 +90,7 @@ class MediaStoreService {
     } on MissingPluginException {
       return <MediaSong>[];
     } catch (_) {
-      return <MediaSong>[];
+      return null;
     }
   }
 

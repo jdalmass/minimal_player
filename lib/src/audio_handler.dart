@@ -75,11 +75,20 @@ class AppAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
       if (state == ProcessingState.completed &&
           _player.loopMode == LoopMode.off &&
           queue.value.isNotEmpty) {
-        // Con la cola estándar just_audio ya avanza solo; esto cubre el caso
-        // de que la última canción termine sin siguiente.
-        _publishState();
+        // Fin de la lista: sin esto `playing` sigue en true y el botón de
+        // reproducir no hace nada.
+        unawaited(_rewindQueue());
       }
     });
+  }
+
+  Future<void> _rewindQueue() async {
+    await _player.pause();
+    final order = _player.effectiveIndices;
+    await _player.seek(
+      Duration.zero,
+      index: order.isEmpty ? 0 : order.first,
+    );
   }
 
   /// Reemplaza la cola completa. Se llama sólo cuando la biblioteca cambia.
@@ -115,14 +124,23 @@ class AppAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
         .map((song) => AudioSource.uri(_uriFor(song.path)))
         .toList(growable: false);
 
-    await _player.setAudioSources(
-      sources,
-      initialIndex: keepIndex >= 0 ? keepIndex : 0,
-      initialPosition: Duration.zero,
-    );
+    final index = keepIndex >= 0 ? keepIndex : 0;
+    // Si la canción en curso sigue en la lista, continúa donde iba.
+    final resumeAt = keepIndex >= 0 ? _player.position : Duration.zero;
 
+    // La cola se publica antes de cargar: un archivo ilegible no debe dejar la
+    // biblioteca vacía ni impedir que arranque la app.
     queue.add(items);
-    mediaItem.add(items[keepIndex >= 0 ? keepIndex : 0]);
+    mediaItem.add(items[index]);
+    try {
+      await _player.setAudioSources(
+        sources,
+        initialIndex: index,
+        initialPosition: resumeAt,
+      );
+    } catch (error) {
+      debugPrint('No se pudo cargar la cola: $error');
+    }
     _publishState();
   }
 
@@ -131,16 +149,21 @@ class AppAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
     final items = List<MediaItem>.from(queue.value);
     final index = items.indexWhere((item) => item.id == song.id);
     if (index < 0) return;
-    final updated = _toMediaItem(song);
+    final updated =
+        _toMediaItem(song).copyWith(duration: items[index].duration);
     items[index] = updated;
     queue.add(items);
-    if (mediaItem.value?.id == song.id) mediaItem.add(updated);
+    final current = mediaItem.value;
+    if (current?.id == song.id) {
+      mediaItem.add(updated.copyWith(duration: current?.duration));
+    }
   }
 
   MediaItem _toMediaItem(Song song) => MediaItem(
         id: song.id,
         title: song.title,
         artist: song.artist,
+        album: song.album,
         artUri: song.artUri.isEmpty ? null : Uri.tryParse(song.artUri),
       );
 

@@ -56,7 +56,8 @@ class _SongArtworkState extends State<SongArtwork> {
       return;
     }
     _media.readUri(uri).then((bytes) {
-      if (!mounted) return;
+      // Ignora la respuesta si mientras tanto cambió la canción.
+      if (!mounted || widget.artUri != uri) return;
       setState(() => _bytes = bytes);
     });
   }

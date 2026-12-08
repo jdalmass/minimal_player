@@ -68,13 +68,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (scan) await _media.scanFolder(folder);
 
     final songs = await _media.queryAudio();
+    // Consulta fallida: sincronizar ahora borraría la carpeta de la biblioteca.
+    if (songs == null) return;
     final inFolder = songs
         .where(
           (song) =>
               song.folderPath == folder ||
               song.folderPath.startsWith('$folder/'),
         )
-        .map((song) => song.toSong());
+        .map((song) => song.toSong())
+        .toList();
     final all = await widget.store.syncFolder(folder, inFolder);
     await widget.handler.replaceQueue(all);
     _refresh();
@@ -111,7 +114,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final songs = <Song>[];
 
     if (Platform.isAndroid) {
-      final found = await _media.queryAudio();
+      final found = await _media.queryAudio() ?? <MediaSong>[];
       songs.addAll(
         found
             .where(
@@ -247,7 +250,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ),
       ),
     );
-    if (mounted) setState(() {});
+    _refresh();
   }
 
   void _openUpdates() {

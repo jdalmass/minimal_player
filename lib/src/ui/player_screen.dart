@@ -22,7 +22,15 @@ class PlayerScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final item = handler.mediaItem.value;
+    // Se redibuja al cambiar de canción o al editar sus etiquetas.
+    return StreamBuilder<MediaItem?>(
+      stream: handler.mediaItem,
+      initialData: handler.mediaItem.value,
+      builder: (context, snapshot) => _buildPlayer(context, snapshot.data),
+    );
+  }
+
+  Widget _buildPlayer(BuildContext context, MediaItem? item) {
     final title = item?.title ?? 'Sin título';
     final artist = item?.artist ?? '';
 

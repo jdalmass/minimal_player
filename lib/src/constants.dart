@@ -1,6 +1,10 @@
 /// Versión de la app. Mantener sincronizada con `version:` en pubspec.yaml.
-const appVersion = '1.4.1';
-const appBuild = 7;
+const appVersion = '1.4.2';
+const appBuild = 8;
+
+/// Dónde busca la app las versiones nuevas (se puede cambiar en Actualizaciones).
+const defaultUpdateUrl =
+    'https://github.com/jdalmass/minimal_player-releases/releases/latest/download/version.json';
 
 const updateUrlKey = 'update_url';
 const folderKey = 'music_folder';

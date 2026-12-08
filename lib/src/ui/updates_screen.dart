@@ -32,7 +32,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
   @override
   void initState() {
     super.initState();
-    _controller.text = widget.store.loadUpdateUrl() ?? '';
+    _controller.text = widget.store.loadUpdateUrl() ?? defaultUpdateUrl;
   }
 
   @override
